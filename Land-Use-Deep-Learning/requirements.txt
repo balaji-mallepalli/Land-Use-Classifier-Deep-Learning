@@ -1,0 +1,22 @@
+# Core ML/DL (torch, torchvision installed separately with CUDA – see README)
+numpy
+pandas
+scikit-learn
+opencv-python-headless
+Pillow
+
+# Visualization
+matplotlib
+seaborn
+
+# Notebook
+jupyter
+ipykernel
+ipywidgets
+tqdm
+
+# Backend
+flask
+flask-cors
+
+# Utilities

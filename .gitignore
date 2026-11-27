@@ -1,39 +1,29 @@
-# Python
+# Python virtual environments & bytecode
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
-.venv/
-.env
-*.pkl
-!webapp/backend/models/optimized_best_model.pkl
-!webapp/backend/features/processed_data.pkl
-*.h5
 
-# Node
+# Node / Frontend build artifacts
 node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-build/
 dist/
+build/
+.vite/
 
-# IDEs
+# Editor & OS files
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# Project Specific
-UCMerced_LandUse/
-preprocessed/
-results/    
-webapp/frontend/build/
-webapp/backend/venv/
-webapp/backend/__pycache__/
-webapp/frontend/node_modules/
-
-# OS
 .DS_Store
 Thumbs.db
+
+# Large model & data files
+*.pkl
+*.pt
+*.pth
+
+# Dataset (too large for git — download separately)
+UCMerced_LandUse/
+
+# Notebook checkpoints
+.ipynb_checkpoints/

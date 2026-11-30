@@ -19,11 +19,11 @@
 
 | Class Distribution | Model Accuracy Comparison |
 | :---: | :---: |
-| ![Class Distribution](Land-Use-Deep-Learning/results/plots/class_distribution.png) | ![Accuracy Comparison](Land-Use-Deep-Learning/results/plots/model_accuracy_comparison.png) |
+| ![Class Distribution](results/plots/class_distribution.png) | ![Accuracy Comparison](results/plots/model_accuracy_comparison.png) |
 
 | ResNet-50 Grad-CAM | EfficientNet-B0 Grad-CAM |
 | :---: | :---: |
-| ![ResNet-50 Grad-CAM](Land-Use-Deep-Learning/results/gradcam/resnet50_gradcam_grid.png) | ![EfficientNet-B0 Grad-CAM](Land-Use-Deep-Learning/results/gradcam/efficientnet_b0_gradcam_grid.png) |
+| ![ResNet-50 Grad-CAM](results/gradcam/resnet50_gradcam_grid.png) | ![EfficientNet-B0 Grad-CAM](results/gradcam/efficientnet_b0_gradcam_grid.png) |
 
 ---
 
@@ -105,17 +105,14 @@ The project features a decoupled architecture — Flask serves both the REST API
 ### Step 1: Start the Backend (Flask)
 
 ```powershell
-# 1. Navigate to the project
-cd "Land-Use-Deep-Learning"
-
-# 2. Activate virtual environment
+# 1. Activate virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# 3. Install dependencies
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 4. Start Flask server
-python backend/app.py
+# 3. Start Flask server
+python webapp/backend/app.py
 ```
 
 > [!NOTE]
@@ -131,7 +128,7 @@ python backend/app.py
 For hot-reload during frontend development, open a **second terminal**:
 
 ```powershell
-cd "Land-Use-Deep-Learning\frontend"
+cd webapp/frontend
 npm install
 npm run dev
 ```
@@ -144,36 +141,36 @@ npm run dev
 ## 📂 Project Structure
 
 ```text
-Land-Use-Deep-Learning/
-├── backend/                   # Flask REST API
-│   ├── app.py                 # Server entry point (serves both API and React frontend)
-│   ├── inference.py           # ModelManager — loads & runs all 3 checkpoints
-│   └── gradcam.py             # Hook-based Grad-CAM heatmap engine
-│
-├── frontend/                  # React + Vite Web Application
-│   ├── src/
-│   │   ├── App.jsx            # Dual-card dashboard — model selector, upload, results
-│   │   └── App.css            # Dark glassmorphism styling
-│   ├── dist/                  # Production build (served by Flask)
-│   └── vite.config.js
-│
-├── notebooks/                 # Executed Jupyter Notebooks (outputs saved)
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_train_models.ipynb
-│   └── 03_evaluation.ipynb
-│
-├── checkpoints/               # Saved PyTorch model weights
+Land-Use-Classifier-Deep-Learning/
+├── models/                    # Trained PyTorch checkpoints (.pt tracked via Git LFS)
 │   ├── resnet50_best.pt
 │   ├── efficientnet_b0_best.pt
 │   └── vit_b_16_best.pt
 │
-├── results/
+├── results/                   # Experimental results, plots & metrics
 │   ├── plots/                 # Training curves, confusion matrices, comparisons
 │   ├── metrics/               # JSON & CSV evaluation metrics
-│   └── gradcam/               # Saved Grad-CAM test-image overlays
+│   └── gradcam/               # Grad-CAM test-image overlays
 │
+├── webapp/                    # Full-Stack Web Application
+│   ├── backend/               # Flask REST API + Grad-CAM inference
+│   │   ├── app.py             # Server entry point
+│   │   ├── inference.py       # ModelManager
+│   │   └── gradcam.py         # Hook-based Grad-CAM engine
+│   └── frontend/              # React + Vite web dashboard
+│       ├── src/
+│       │   ├── App.jsx
+│       │   └── App.css
+│       ├── dist/              # Production build (served by Flask)
+│       └── vite.config.js
+│
+├── 01_data_exploration.ipynb  # Exploratory Data Analysis
+├── 02_train_models.ipynb      # Deep Learning Model Training
+├── 03_evaluation.ipynb        # Quantitative & Explainability Evaluation
 ├── utils.py                   # Dataset loader, stratified split, transforms
 ├── requirements.txt           # Python dependencies
+├── .gitattributes             # Git LFS configuration
+├── .gitignore
 └── README.md
 ```
 

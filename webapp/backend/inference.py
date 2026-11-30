@@ -11,7 +11,9 @@ import numpy as np
 
 # Import constants from project utils
 import sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from utils import CLASS_NAMES, CLASS_TO_IDX, IDX_TO_CLASS, NUM_CLASSES, IMAGENET_MEAN, IMAGENET_STD, IMAGE_SIZE
 
 
@@ -64,6 +66,8 @@ class ModelManager:
         best_acc = 0.0
         for arch in self.SUPPORTED_ARCHS:
             ckpt_path = os.path.join(self.checkpoint_dir, f'{arch}_best.pt')
+            if not os.path.exists(ckpt_path):
+                ckpt_path = os.path.join(self.checkpoint_dir, f'{arch}_best.pth')
             if not os.path.exists(ckpt_path):
                 print(f"[WARNING] Checkpoint not found: {ckpt_path}")
                 continue

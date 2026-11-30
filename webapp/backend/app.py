@@ -12,22 +12,43 @@ from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_cors import CORS
 from PIL import Image
 
-# Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+# Add project root and webapp directory to path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
-from backend.inference import ModelManager, get_inference_transform
-from backend.gradcam import GradCAM
+try:
+    from backend.inference import ModelManager, get_inference_transform
+    from backend.gradcam import GradCAM
+except ImportError:
+    from inference import ModelManager, get_inference_transform
+    from gradcam import GradCAM
+
 from utils import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD, IDX_TO_CLASS
 
 # ─── App setup ──────────────────────────────────────────────────────────
 # Serve React build from frontend/dist
-FRONTEND_DIST = os.path.join(os.path.dirname(__file__), '..', 'frontend', 'dist')
+FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend', 'dist'))
 
 app = Flask(__name__, static_folder=FRONTEND_DIST, static_url_path='')
 CORS(app)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10 MB
 
-CHECKPOINT_DIR = os.path.join(os.path.dirname(__file__), '..', 'checkpoints')
+# Locate models / checkpoints directory
+CHECKPOINT_DIR = None
+for candidate in [
+    os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'models')),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'models')),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'checkpoints')),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'checkpoints')),
+]:
+    if os.path.exists(candidate):
+        CHECKPOINT_DIR = candidate
+        break
+
+if not CHECKPOINT_DIR:
+    CHECKPOINT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'models'))
+
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'tif', 'tiff'}
 
 # Load models once at startup

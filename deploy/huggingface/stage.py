@@ -2,7 +2,7 @@
 
     cd frontend && npm run build && cd ..
     python deploy/huggingface/stage.py <output-folder>
-    hf upload samuelvs7/aeroclassify <output-folder> . --repo-type space
+    hf upload balu5555/AeroClassify <output-folder> . --repo-type space
 
 Copies the Space files (app.py, README.md, requirements.txt), the backend,
 utils.py, the evaluation results, the built frontend and the checkpoints.

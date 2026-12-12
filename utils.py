@@ -12,7 +12,6 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 from PIL import Image
-from sklearn.model_selection import train_test_split
 
 # ─── Fixed class list (alphabetical, matches folder order) ──────────────
 CLASS_NAMES = [
@@ -138,6 +137,8 @@ def split_dataset(paths, labels, seed=42):
     Returns (train_paths, train_labels, val_paths, val_labels,
              test_paths, test_labels).
     """
+    from sklearn.model_selection import train_test_split  # only needed for training
+
     # Stage 1: split off 30% (val + test) from train
     train_paths, temp_paths, train_labels, temp_labels = train_test_split(
         paths, labels, test_size=0.30, random_state=seed, stratify=labels

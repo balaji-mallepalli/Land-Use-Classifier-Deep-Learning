@@ -1,31 +1,50 @@
-# Python virtual environments & bytecode
-.venv/
-venv/
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Node / Frontend build artifacts
-node_modules/
-dist/
+*.egg-info/
 build/
-.vite/
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Editor & OS files
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model checkpoints (large; distribute separately)
+*.pt
+*.pth
+checkpoints/*
+!checkpoints/README.md
+
+# Dataset (download separately)
+UCMerced_LandUse/
+
+# Node / frontend build
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+frontend/.vite/
+
+# IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Large files & local smoke tests
-*.pkl
-*.pth
-smoke/
-models/smoke/
-checkpoints/smoke/
+# Local tool settings
+.claude/settings.local.json
+.claude/launch.json
 
-# Dataset (too large for git — download separately)
-UCMerced_LandUse/
+# Environment
+.env
+*.env
 
-# Notebook checkpoints
-.ipynb_checkpoints/
+# Temp
+*.tmp
+*.log

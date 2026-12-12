@@ -1,192 +1,148 @@
 <div align="center">
 
-# AeroClassify
+# 🛰️ AeroClassify
 
-**AI-powered land-use intelligence from aerial imagery.**
+### Land-Use Intelligence from High-Resolution Aerial Imagery
 
-Classify high-resolution aerial photographs into 21 land-use categories with fine-tuned
-ResNet-50, EfficientNet-B0 and ViT-B/16 models, and see *why* with Grad-CAM.
+*End-to-end deep learning pipeline classifying aerial orthophotos across 21 land-use categories with fine-tuned CNNs, Vision Transformers, and real-time Grad-CAM explainability.*
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Best test accuracy](https://img.shields.io/badge/Best%20test%20accuracy-99.37%25-3fd0a6)
+<br />
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Hugging%20Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/balu5555/AeroClassify)
+[![Best Accuracy](https://img.shields.io/badge/ViT--B%2F16%20Test%20Acc-99.37%25-10B981?style=for-the-badge)](https://huggingface.co/spaces/balu5555/AeroClassify)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.x-111827?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![React](https://img.shields.io/badge/React-19-0EA5E9?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 
-**Live demo:** https://huggingface.co/spaces/balu5555/AeroClassify
+<br />
+
+[Live Space](https://huggingface.co/spaces/balu5555/AeroClassify) · [Benchmarks](#-model-performance) · [Architecture](#-system-architecture) · [Quick Start](#-quick-start) · [API Reference](#-api-reference) · [Deployment](#-deployment)
 
 </div>
 
 ---
 
-## Contents
+## ✨ Overview
 
-1. [Overview](#overview)
-2. [Features](#features)
-3. [Screenshots](#screenshots)
-4. [System architecture](#system-architecture)
-5. [Technologies](#technologies)
-6. [Dataset](#dataset)
-7. [Models and training](#models-and-training)
-8. [Model performance](#model-performance)
-9. [Installation](#installation)
-10. [Running the application](#running-the-application)
-11. [API reference](#api-reference)
-12. [Testing](#testing)
-13. [Deployment](#deployment)
-14. [Project structure](#project-structure)
-15. [Troubleshooting](#troubleshooting)
+**AeroClassify** pairs three fine-tuned ImageNet-1K backbones (**ResNet-50**, **EfficientNet-B0**, and **ViT-B/16**) with a production-ready **Flask + Waitress** inference server and a **React 19** web workspace.
+
+- **Multi-Architecture Inference** — Switch between CNNs and a Vision Transformer on the fly, with automatic best-model selection.
+- **Explainable AI (Grad-CAM)** — Live saliency heatmaps and overlays for `ResNet-50` and `EfficientNet-B0` with adjustable opacity and PNG export *(hooks are cleanly released per request)*.
+- **Full-Stack Workspace** — Five dedicated views: *Overview*, *Classification Workspace*, *Dashboard*, *Explainability*, and *Dataset Explorer*.
+- **Production Hardened** — Safe image decoding (corrupt, truncated, oversized, or disguised uploads), thread-safe per-model locking, readiness-aware `/api/health`, and `pytest` coverage.
 
 ---
 
-## Overview
+## 📊 Model Performance
 
-AeroClassify is an end-to-end deep-learning project for scene-level land-use classification of aerial
-orthophotos (UC Merced Land Use dataset). It contains:
+Evaluated on the held-out **UC Merced test split** (315 images, 15 per class — `results/metrics/metrics.json`):
 
-- **Research notebooks** for data exploration, transfer-learning of three architectures, and evaluation on a held-out test split.
-- **A Flask REST API** that loads the trained checkpoints once and serves predictions with Grad-CAM explanations.
-- **A React web application** with an overview, dashboard, classification workspace, Grad-CAM explainability page and dataset explorer.
+| Model | Family | Test Accuracy | Macro Precision | Macro Recall | Macro F1 | Parameters | GPU Latency* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **ViT-B/16** 🏆 | Transformer | **99.37%** | **0.9940** | **0.9937** | **0.9936** | 85.8 M | 12.7 ms |
+| **ResNet-50** | CNN | 98.10% | 0.9831 | 0.9810 | 0.9807 | 23.6 M | **8.9 ms** |
+| **EfficientNet-B0** | CNN | 96.51% | 0.9677 | 0.9651 | 0.9651 | **4.0 M** | 13.5 ms |
 
-## Features
+> <sub>*Mean of 100 single-image forward passes on GPU. Validation accuracy at best checkpoint: ViT-B/16 `100.00%`, ResNet-50 `99.68%`, EfficientNet-B0 `98.73%`.</sub>
 
-| Area | What it does |
-| --- | --- |
-| **Classification workspace** | Drag-and-drop or browse (JPEG, PNG, TIFF, up to 10 MB), client- and server-side validation, model selection, upload progress, top-3 predictions with confidence bars, processing time. |
-| **Grad-CAM** | Live heatmaps for ResNet-50 and EfficientNet-B0 with an opacity slider and download. ViT-B/16 is clearly marked as unsupported; no fake heatmap is shown. |
-| **Dashboard** | Live server and model status, dataset summary, test-set performance, and the classifications made in the current browser session (kept only in that tab). |
-| **Dataset explorer** | All 21 classes with descriptions and a sample tile each; browses original images when the dataset is available on the server. |
-| **Robust backend** | Safe image decoding (corrupt, truncated, oversized, disguised files), consistent JSON errors, readiness-aware health check, leak-free Grad-CAM, structured logging, Waitress production server. |
+---
 
-## Screenshots
+## 📸 Visual Showcase
 
-> The screenshots were taken on a machine without the trained checkpoints, so the status shows
-> “No models loaded”. All metrics shown come from `results/metrics`.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/home.png" alt="Overview" /><br />
+      <sub><b>Overview</b> — Project summary & quick launch</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/classify.png" alt="Classification Workspace" /><br />
+      <sub><b>Classification Workspace</b> — Drag-and-drop, top-3 confidence & Grad-CAM</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard" /><br />
+      <sub><b>Dashboard</b> — Live server status, test metrics & session history</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/explainability.png" alt="Explainability" /><br />
+      <sub><b>Explainability</b> — Side-by-side Grad-CAM saliency inspection</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/dataset.png" alt="Dataset Explorer" width="75%" /><br />
+      <sub><b>Dataset Explorer</b> — All 21 UC Merced categories with sample tiles & original browser</sub>
+    </td>
+  </tr>
+</table>
 
-| Overview | Classification workspace |
-| :---: | :---: |
-| ![Overview](docs/screenshots/home.png) | ![Workspace](docs/screenshots/classify.png) |
+---
 
-| Dashboard | Explainability |
-| :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Explainability](docs/screenshots/explainability.png) |
-
-| Dataset explorer |
-| :---: |
-| ![Dataset](docs/screenshots/dataset.png) |
-
-## System architecture
+## 🏗️ System Architecture
 
 ```text
- Browser (React SPA)                       Flask API (backend/)                          Files
+ Browser (React 19 SPA)                    Flask API (backend/)                          Artifacts
 ┌────────────────────────┐   /api/*    ┌──────────────────────────────────┐
 │ Overview · Dashboard   │ ──────────▶ │ app.py        routes, validation,│◀── results/metrics/*.json
-│ Classify               │             │               JSON errors        │◀── results/plots, results/gradcam
+│ Classify               │             │               JSON errors        │◀── results/plots & gradcam
 │ Explainability         │ ◀────────── │ images.py     safe image decode  │
-│ Dataset                │    JSON     │ inference.py  ModelManager       │◀── checkpoints/<arch>_best.pt
-└────────────────────────┘             │ gradcam.py    Grad-CAM (hooks    │
-        ▲                              │               released per call) │◀── ../UCMerced_LandUse (optional)
-        │  static files (frontend/dist)└──────────────────────────────────┘
-        └───────────── served by the same Flask / Waitress process ──────────────
+│ Dataset Explorer       │    JSON     │ inference.py  ModelManager       │◀── checkpoints/<arch>_best.pt
+└────────────────────────┘             │ gradcam.py    Grad-CAM (per-call │◀── UCMerced_LandUse (optional)
+        ▲                              │               hook cleanup)      │
+        │  static SPA (frontend/dist)  └──────────────────────────────────┘
+        └───────────── served from a single origin by Flask / Waitress ─────────────┘
 ```
 
-- **Development:** Vite (`:5173`) serves the React app with hot reload and proxies `/api` to Flask (`:5000`).
-- **Production:** `npm run build` writes `frontend/dist`; Flask (behind Waitress) serves the SPA and the API from one origin, so no CORS is needed.
-- Models are loaded **once** at startup. Each model has a lock, so a prediction and its Grad-CAM pass never interleave with another request on the same model. For CNNs the prediction and Grad-CAM share a single forward pass.
+- **Development:** Vite (`:5173`) serves the React app with HMR and proxies `/api` to Flask (`:5000`).
+- **Production:** `npm run build` outputs `frontend/dist/`; Waitress serves both the SPA and API from one origin (zero CORS overhead).
+- **Concurrency:** Models load **once** at startup with per-model locks; CNN predictions and Grad-CAM share a single forward pass.
 
-## Technologies
+---
 
-| Layer | Stack |
-| --- | --- |
-| Deep learning | PyTorch, torchvision (ResNet-50, EfficientNet-B0, ViT-B/16), mixed-precision training |
-| Data & evaluation | scikit-learn, pandas, matplotlib, seaborn, Jupyter |
-| Backend | Flask 3, Waitress, Pillow, NumPy |
-| Frontend | React 19, Vite 6, hand-built SVG charts, lucide-react icons |
-| Tests | pytest (Flask test client) |
+## 🧠 Models, Dataset & Training
 
-## Dataset
+### Dataset — UC Merced Land Use
+- **Source:** Yang & Newsam, *ACM SIGSPATIAL 2010* — 2,100 RGB aerial orthophotos (`256×256 px`, ≈0.3 m/px) across **21 classes** (100 images/class).
+- **Stratified Split (`seed=42`):** `1,470` train · `315` validation · `315` test (recorded in `results/split_metadata.json`).
 
-**UC Merced Land Use** — Yang & Newsam, *Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification*, ACM SIGSPATIAL 2010.
+### Fine-Tuning Protocol (`notebooks/02_train_models.ipynb`)
 
-- 2,100 RGB images, 256×256 pixels, ≈0.3 m (1 ft) per pixel, from the USGS National Map Urban Area Imagery.
-- 21 classes × 100 images: agricultural, airplane, baseball diamond, beach, buildings, chaparral, dense residential, forest, freeway, golf course, harbor, intersection, medium residential, mobile home park, overpass, parking lot, river, runway, sparse residential, storage tanks, tennis court.
-- Stratified split with seed 42: **1,470 train / 315 validation / 315 test** (file lists in `results/split_metadata.json`).
+| Component | ResNet-50 | EfficientNet-B0 | ViT-B/16 |
+| :--- | :---: | :---: | :---: |
+| **Classification Head** | `fc` → `Linear(2048, 21)` | `classifier[1]` → `Linear(1280, 21)` | `heads.head` → `Linear(768, 21)` |
+| **Learning Rate** | `1e-4` | `1e-4` | `3e-5` |
+| **Grad-CAM Target** | `layer4[-1]` | `features[-1]` | *N/A (global attention)* |
 
-The dataset is not stored in this repository. Download it from the
-[UC Merced website](http://weegee.vision.ucmerced.edu/datasets/landuse.html) and place it **next to** the project folder:
+- **Preprocessing:** Resize to `224×224`, ImageNet normalization; training uses random H/V flips, `0°/90°/180°/270°` rotations, and color jitter.
+- **Optimization:** `AdamW` (`wd=0.01`), 1-epoch linear warm-up + cosine annealing (up to 15 epochs, batch size 16), label-smoothed Cross-Entropy (`0.1`), `torch.amp` mixed precision, and early stopping (`patience=4`).
 
-```text
-Projects/
-├── Land-Use-Classifier/        ← this repository
-└── UCMerced_LandUse/
-    └── Images/
-        ├── agricultural/agricultural00.tif …
-        └── …
-```
+---
 
-The web app's sample tiles (`frontend/public/samples/`) were cropped from `results/plots/sample_images.png`, the
-one-per-class figure exported by the exploration notebook. They are dataset images, so predictions on them are a demo,
-not a measure of generalisation.
+## 🚀 Quick Start
 
-## Models and training
-
-All three models start from torchvision ImageNet-1K weights and are fine-tuned end-to-end with a 21-way classification head.
-
-| | ResNet-50 | EfficientNet-B0 | ViT-B/16 |
-| --- | --- | --- | --- |
-| Head | `fc` → Linear(2048, 21) | `classifier[1]` → Linear(1280, 21) | `heads.head` → Linear(768, 21) |
-| Learning rate | 1e-4 | 1e-4 | 3e-5 |
-| Grad-CAM layer | `layer4[-1]` | `features[-1]` | not applicable |
-
-**Shared protocol** (`notebooks/02_train_models.ipynb`):
-
-- Input 224×224, ImageNet normalisation.
-- Training augmentation: random horizontal and vertical flips, a random rotation of 0°/90°/180°/270°, colour jitter (brightness 0.2, contrast 0.2, saturation 0.1). No augmentation for validation/test.
-- AdamW (weight decay 0.01), 1 epoch linear warm-up then cosine annealing, max 15 epochs, batch size 16.
-- Cross-entropy with label smoothing 0.1, mixed precision (`torch.amp`), early stopping with patience 4 on validation accuracy; the best epoch is saved to `checkpoints/<arch>_best.pt`.
-
-## Model performance
-
-Held-out **test set** (315 images, 15 per class), from `results/metrics/metrics.json`:
-
-| Model | Accuracy | Macro precision | Macro recall | Macro F1 | Parameters | Latency* |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| ResNet-50 | 98.10% | 0.9831 | 0.9810 | 0.9807 | 23.6 M | 8.9 ms |
-| EfficientNet-B0 | 96.51% | 0.9677 | 0.9651 | 0.9651 | 4.0 M | 13.5 ms |
-| **ViT-B/16** | **99.37%** | **0.9940** | **0.9937** | **0.9936** | 85.8 M | 12.7 ms |
-
-\* Mean of 100 single-image forward passes on the evaluation machine's GPU.
-
-Best validation accuracy stored in the checkpoints: ResNet-50 99.68%, EfficientNet-B0 98.73%, ViT-B/16 100%.
-Validation accuracy was used to select the best epoch and is therefore optimistic; the test split is the fair comparison.
-
-## Installation
-
-### Prerequisites
-
-- Python 3.10+ (verified with 3.11)
-- Node.js 18+ and npm (only to build or develop the frontend)
-- Optional: an NVIDIA GPU with CUDA. Inference also runs on CPU.
-
-### 1. Python environment
+### 1. Clone & Set Up Python Environment
 
 ```powershell
-cd Land-Use-Classifier
+git clone https://github.com/balaji-mallepalli/Land-Use-Classifier-Deep-Learning.git
+cd Land-Use-Classifier-Deep-Learning
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
 
-# PyTorch first — pick ONE:
+# Install PyTorch first (choose GPU or CPU):
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130   # NVIDIA GPU
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu     # CPU only
 
-pip install -r requirements.txt        # web app only
-pip install -r requirements-dev.txt    # + notebooks and tests
+pip install -r requirements.txt        # Web app runtime
+pip install -r requirements-dev.txt    # + Jupyter notebooks & pytest
 ```
 
-### 2. Model checkpoints
+### 2. Add Trained Checkpoints
 
-The trained weights are not in git (≈430 MB). Put them in `checkpoints/`:
+Place the trained `.pt` weights (~454 MB total, excluded from git) in `checkpoints/`:
 
 ```text
 checkpoints/
@@ -195,157 +151,108 @@ checkpoints/
 └── vit_b_16_best.pt          (~327 MB)
 ```
 
-They are produced by `notebooks/02_train_models.ipynb`. The server starts without them, but reports
-`"status": "unavailable"` and refuses predictions until at least one is present.
+*(Generated by `notebooks/02_train_models.ipynb`. The server still starts without them and reports `"status": "unavailable"` on `/api/health`.)*
 
-### 3. Frontend
-
-```powershell
-cd frontend
-npm install
-npm run build        # writes frontend/dist, which Flask serves
-cd ..
-```
-
-## Running the application
-
-### Production-like (one process, one port)
+### 3. Build Frontend & Launch
 
 ```powershell
+cd frontend; npm install; npm run build; cd ..
+
+# Production server (Waitress, single port)
 python -m backend.serve
 ```
 
-Open **http://127.0.0.1:5000**. The log shows which checkpoints were loaded:
+Open **http://127.0.0.1:5000** in your browser.
 
-```text
-INFO    backend.inference: Loaded resnet50 (val_acc=0.9968...) on cuda
-INFO    backend.inference: Loaded efficientnet_b0 (val_acc=0.9873...) on cuda
-INFO    backend.inference: Loaded vit_b_16 (val_acc=1.0) on cuda
-INFO    aeroclassify: Serving on http://127.0.0.1:5000 with 4 threads
-```
+<details>
+<summary><b>Development Mode (Hot Reload) & Environment Variables</b></summary>
 
-### Development (hot reload)
-
+Run Flask and Vite in separate terminals:
 ```powershell
-python -m backend.app          # terminal 1 — Flask dev server on :5000
-cd frontend; npm run dev       # terminal 2 — Vite on :5173, proxies /api to :5000
+python -m backend.app            # Terminal 1 — API on :5000
+cd frontend; npm run dev         # Terminal 2 — Vite on :5173 (proxies /api -> :5000)
 ```
-
-Open **http://localhost:5173**.
-
-### Configuration
-
-All settings are optional environment variables (see `backend/config.py`):
 
 | Variable | Default | Purpose |
-| --- | --- | --- |
-| `AEROCLASSIFY_CHECKPOINT_DIR` | `checkpoints/` | Folder with `<arch>_best.pt` files |
-| `AEROCLASSIFY_MODELS` | all three | Comma-separated subset to load, e.g. `resnet50,efficientnet_b0` |
-| `AEROCLASSIFY_RESULTS_DIR` | `results/` | Metrics, plots and Grad-CAM figures |
-| `AEROCLASSIFY_DATASET_ROOT` | `../UCMerced_LandUse` | Enables browsing original images |
-| `AEROCLASSIFY_FRONTEND_DIST` | `frontend/dist` | Built web app |
-| `AEROCLASSIFY_MAX_UPLOAD_MB` | `10` | Upload size limit |
-| `AEROCLASSIFY_HOST` / `AEROCLASSIFY_PORT` | `127.0.0.1` / `5000` | Bind address |
+| :--- | :--- | :--- |
+| `AEROCLASSIFY_CHECKPOINT_DIR` | `checkpoints/` | Directory containing `<arch>_best.pt` |
+| `AEROCLASSIFY_MODELS` | *(all three)* | Comma-separated subset (e.g. `resnet50,efficientnet_b0`) |
+| `AEROCLASSIFY_DEVICE` | *(auto)* | Force `cpu` or `cuda` |
+| `AEROCLASSIFY_RESULTS_DIR` | `results/` | Metrics, plots, and Grad-CAM figures |
+| `AEROCLASSIFY_DATASET_ROOT` | `UCMerced_LandUse` | Optional dataset root for image browsing |
+| `AEROCLASSIFY_FRONTEND_DIST` | `frontend/dist` | Built SPA directory |
+| `AEROCLASSIFY_MAX_UPLOAD_MB` | `10` | Maximum upload size |
+| `AEROCLASSIFY_HOST` / `PORT` | `127.0.0.1` / `5000` | Server bind address |
 | `AEROCLASSIFY_THREADS` | `4` | Waitress worker threads |
-| `AEROCLASSIFY_CORS_ORIGINS` | *(off)* | Comma-separated origins, only if the frontend is hosted elsewhere |
-| `AEROCLASSIFY_LOG_LEVEL` | `INFO` | Logging level |
-| `VITE_API_BASE` *(build time)* | same origin | API URL when the frontend is hosted separately |
+| `AEROCLASSIFY_CORS_ORIGINS` | *(disabled)* | Allowed origins for split-origin hosting |
+| `AEROCLASSIFY_LOG_LEVEL` | `INFO` | Logging verbosity |
 
-## API reference
+</details>
 
-Every response is JSON with a `success` flag. Errors have the form `{"success": false, "error": "message"}`;
-internal details and tracebacks are only written to the server log.
+---
 
-### `GET /api/health`
+## 🔌 API Reference
 
-Liveness and readiness. HTTP **200** when at least one model is loaded, **503** when none is.
+All endpoints return JSON with a `success` boolean and clean error messages (`400`, `413`, `503`, `500`).
 
-```json
-{ "success": true, "status": "ready", "app": "running",
-  "models_loaded": 3, "models_expected": 3, "default_model": "vit_b_16", "device": "cuda" }
-```
+| Method & Path | Purpose |
+| :--- | :--- |
+| `GET /api/health` | Readiness & liveness (`200` if ≥1 model loaded, `503` if none) |
+| `GET /api/models` | Loaded architectures, parameter counts, class list, upload limits |
+| `POST /api/predict` | Classify an uploaded image (`file`, optional `model`, `gradcam=true\|false`) |
+| `GET /api/metrics` | Test metrics, training histories, split metadata, figure list |
+| `GET /api/results/<plots\|gradcam>/<file>.png` | Serve saved evaluation figures |
+| `GET /api/dataset` & `/api/dataset/<class>/<idx>` | Dataset availability and original tile thumbnails |
 
-`status` is `ready` (all requested models loaded), `degraded` (some) or `unavailable` (none).
-
-### `GET /api/models`
-
-All supported models, loaded or not, plus the class list and upload limits.
-
-```json
-{ "success": true, "default": "vit_b_16", "num_classes": 21, "classes": ["agricultural", "..."],
-  "upload": { "max_mb": 10, "extensions": ["jpg", "jpeg", "png", "tif", "tiff"] },
-  "models": [ { "name": "resnet50", "display_name": "ResNet-50", "family": "CNN",
-                "available": true, "status": "loaded", "val_accuracy": 0.9968,
-                "parameters": 23551061, "supports_gradcam": true, "gradcam_layer": "layer4[-1]",
-                "is_default": false, "...": "..." } ] }
-```
-
-### `POST /api/predict`
-
-`multipart/form-data` fields:
-
-| Field | Required | Description |
-| --- | --- | --- |
-| `file` | yes | JPEG, PNG or TIFF image, at most 10 MB, at least 32×32 px |
-| `model` | no | `resnet50`, `efficientnet_b0` or `vit_b_16` (default: best validation accuracy) |
-| `gradcam` | no | `true` (default) or `false` |
+<details>
+<summary><b>Example: <code>POST /api/predict</code></b></summary>
 
 ```powershell
 curl.exe -F "file=@tile.tif" -F "model=resnet50" http://127.0.0.1:5000/api/predict
 ```
 
-Response shape (values shown are illustrative):
-
 ```json
-{ "success": true, "predicted_class": "harbor", "confidence": 99.12,
-  "top3": [ { "class": "harbor", "confidence": 99.12 }, "..." ],
-  "model_used": "resnet50", "model_display_name": "ResNet-50", "supports_gradcam": true,
-  "processing_ms": 41.3, "device": "cuda", "image_size": [256, 256],
-  "gradcam": "<base64 PNG overlay>", "heatmap": "<base64 PNG heatmap>", "gradcam_available": true }
+{
+  "success": true,
+  "predicted_class": "harbor",
+  "confidence": 99.12,
+  "top3": [
+    { "class": "harbor", "confidence": 99.12 },
+    { "class": "buildings", "confidence": 0.51 },
+    { "class": "runway", "confidence": 0.14 }
+  ],
+  "model_used": "resnet50",
+  "model_display_name": "ResNet-50",
+  "supports_gradcam": true,
+  "processing_ms": 41.3,
+  "device": "cuda",
+  "image_size": [256, 256],
+  "gradcam": "<base64 PNG overlay>",
+  "heatmap": "<base64 PNG heatmap>",
+  "gradcam_available": true
+}
 ```
 
-| Status | When |
-| --- | --- |
-| 400 | Missing/empty file, unsupported extension or real format, corrupt or truncated image, image too small/large, unknown or unloaded model |
-| 413 | Upload larger than the limit |
-| 503 | No models loaded |
-| 500 | Unexpected inference failure (details in the server log only) |
+</details>
 
-### Other endpoints
+---
 
-| Endpoint | Description |
-| --- | --- |
-| `GET /api/metrics` | `results/metrics/metrics.json`, training histories, split sizes and the list of saved figures |
-| `GET /api/results/<plots\|gradcam>/<file>.png` | A saved figure (only these two folders, only `.png`) |
-| `GET /api/dataset` | Whether the dataset is present and image counts per class |
-| `GET /api/dataset/<class>/<index>` | PNG thumbnail of an original dataset image |
-
-## Testing
+## 🧪 Testing
 
 ```powershell
-python -m pytest tests -v
+python -m pytest -v
 ```
 
-- `tests/test_api.py` (39 tests) runs **without** the real checkpoints. It writes checkpoints with *random*
-  weights to a temporary folder to exercise the full pipeline: health/readiness states, model listing, prediction
-  for each model, Grad-CAM availability, hook release, every validation error, upload limits, path-traversal
-  protection, the metrics and dataset endpoints, and SPA routing. Prediction *values* from these random models are never asserted.
-- `tests/test_real_models.py` loads the real checkpoints and checks they classify the 21 sample tiles correctly.
-  It is skipped automatically when `checkpoints/` is missing.
+- **`tests/test_api.py`** (40 tests) — Exercises health states, model loading, validation/error paths, upload limits, path-traversal protection, Grad-CAM hook cleanup, and SPA routing using temporary synthetic checkpoints.
+- **`tests/test_real_models.py`** (4 tests) — Verifies the real checkpoints in `checkpoints/` load and classify sample tiles across all three architectures *(auto-skipped when `checkpoints/` is empty)*.
 
-Frontend build check:
+---
 
-```powershell
-cd frontend; npm run build
-```
+## ☁️ Deployment
 
-## Deployment
+### Hugging Face Spaces
 
-### Hugging Face Space (live)
-
-The app runs at **https://huggingface.co/spaces/balu5555/AeroClassify** (direct: https://balu5555-aeroclassify.hf.space).
-It uses a free ZeroGPU Space: `deploy/huggingface/app.py` serves the same Flask API and React build through
-`gr.Server`, and the models run on CPU, so no GPU quota is used. To redeploy after changes:
+Live at **[huggingface.co/spaces/balu5555/AeroClassify](https://huggingface.co/spaces/balu5555/AeroClassify)** ([direct link](https://balu5555-aeroclassify.hf.space)):
 
 ```powershell
 cd frontend; npm run build; cd ..
@@ -355,79 +262,78 @@ hf upload balu5555/AeroClassify ..\aeroclassify-space . --repo-type space
 
 ### Docker
 
-The repository includes a `Dockerfile` (multi-stage: builds the frontend, then a slim Python image with CPU PyTorch
-and Waitress). Checkpoints are mounted at runtime rather than baked into the image:
+Multi-stage [Dockerfile](Dockerfile) (builds React frontend, runs slim Python + CPU PyTorch + Waitress, mounts `checkpoints/` at runtime):
 
 ```bash
 docker build -t aeroclassify .
 docker run -p 5000:5000 -v "$(pwd)/checkpoints:/app/checkpoints:ro" aeroclassify
 ```
 
-**Resource planning**
+> [!TIP]
+> Loading all three models on CPU requires **~1.5–2 GB RAM**. On memory-constrained hosts, set `AEROCLASSIFY_MODELS=resnet50,efficientnet_b0`.
 
-- Loading all three models takes roughly **1.5–2 GB RAM** on CPU (ViT-B/16 alone is ~330 MB of weights plus PyTorch overhead). Typical free tiers (512 MB) **cannot** run the full application.
-- On small instances load only the CNNs: `AEROCLASSIFY_MODELS=resnet50,efficientnet_b0` (~110 MB of weights).
-- Use a single process with threads (Waitress) so the weights are loaded once; multiple worker *processes* would each load their own copy.
-- CPU inference takes a fraction of a second per image for the CNNs and longer for ViT; Grad-CAM adds one backward pass.
-- Put a reverse proxy (nginx, Caddy, a cloud load balancer) in front for TLS. Point its health check at `/api/health` (HTTP 503 = not ready).
+---
 
-## Project structure
+## 📂 Project Structure & Troubleshooting
+
+<details>
+<summary><b>Repository Layout</b></summary>
 
 ```text
-Land-Use-Classifier/
+Land-Use-Classifier-Deep-Learning/
 ├── backend/
-│   ├── app.py            # Flask app factory, routes, error handling
-│   ├── config.py         # Environment-based configuration
-│   ├── images.py         # Safe upload decoding and validation
-│   ├── inference.py      # ModelManager: loads checkpoints once, predicts
-│   ├── gradcam.py        # Grad-CAM with hooks released after every call
-│   └── serve.py          # Production entry point (Waitress)
+│   ├── app.py                # Flask app factory, API routes & SPA serving
+│   ├── config.py             # Environment-based configuration
+│   ├── images.py             # Safe upload decoding & validation
+│   ├── inference.py          # Thread-safe ModelManager
+│   ├── gradcam.py            # Hook-based Grad-CAM engine
+│   └── serve.py              # Waitress production entry point
 ├── frontend/
-│   ├── public/           # favicon, samples/ (21 class tiles)
-│   ├── src/
-│   │   ├── pages/        # Home, Dashboard, Classify, Explainability, Dataset
-│   │   ├── components/   # Layout, charts, UI primitives
-│   │   ├── context/      # Backend data provider (health, models, metrics, session history)
-│   │   ├── data/         # Class descriptions
-│   │   ├── lib/          # Router, formatting helpers
-│   │   ├── api.js        # API client
-│   │   └── styles.css
-│   └── vite.config.js
+│   ├── public/samples/       # 21 sample tiles for quick demo
+│   └── src/
+│       ├── pages/            # Home, Dashboard, Classify, Explainability, Dataset
+│       ├── components/       # Layout, SVG charts, UI primitives
+│       ├── context/          # Backend state & session history
+│       └── api.js            # API client
 ├── notebooks/
 │   ├── 01_data_exploration.ipynb
 │   ├── 02_train_models.ipynb
 │   └── 03_evaluation.ipynb
 ├── results/
-│   ├── metrics/          # metrics.json, model_comparison.csv, training_histories.json
-│   ├── plots/            # confusion matrices, curves, comparisons
-│   ├── gradcam/          # Grad-CAM figures on test images
-│   └── split_metadata.json
-├── checkpoints/          # put the trained .pt files here (see README inside)
-├── tests/                # pytest suite
-├── docs/screenshots/
-├── utils.py              # Classes, transforms, dataset loading and splitting (shared)
-├── requirements.txt      # Runtime dependencies
-├── requirements-dev.txt  # + notebooks and tests
+│   ├── metrics/              # metrics.json, model_comparison.csv, training_histories.json
+│   ├── plots/                # Confusion matrices, learning curves, comparisons
+│   └── gradcam/              # Saved Grad-CAM grids & overlays
+├── deploy/huggingface/       # Gradio/Flask Space wrapper & staging script
+├── tests/                    # pytest suite (44 tests)
+├── checkpoints/              # Place trained *_best.pt files here
+├── utils.py                  # Shared classes, transforms & split logic
 ├── Dockerfile
-└── README.md
+├── requirements.txt
+└── requirements-dev.txt
 ```
 
-`checkpoints/`, `frontend/dist/`, `frontend/node_modules/` and the dataset are generated or downloaded locally and are git-ignored.
+</details>
 
-## Troubleshooting
+<details>
+<summary><b>Troubleshooting</b></summary>
 
 | Symptom | Fix |
-| --- | --- |
-| Status shows **“No models loaded”** / `/api/health` returns 503 | Put the three `*_best.pt` files in `checkpoints/` (or set `AEROCLASSIFY_CHECKPOINT_DIR`) and restart. |
-| `http://127.0.0.1:5000` shows *“The web interface has not been built yet”* | Run `cd frontend && npm install && npm run build`, or use the dev server on :5173. |
-| Dev server says **“Cannot reach the AeroClassify server”** | Start Flask (`python -m backend.app`) on port 5000. To use another address set `AEROCLASSIFY_BACKEND=http://host:port` before `npm run dev`. |
-| `localhost:5000` does not load but `127.0.0.1:5000` does | Your system resolves `localhost` to IPv6. Use `127.0.0.1`, or set `AEROCLASSIFY_HOST=::` (IPv6 only). |
-| `ImportError: numpy.core.multiarray failed to import` in **cv2** | An old OpenCV build is installed next to NumPy 2. The backend no longer needs OpenCV; uninstall it or `pip install -U opencv-python-headless`. |
-| TIFF preview is blank in the browser | Most browsers cannot display TIFF. The file is still classified on the server; the Grad-CAM overlay is shown instead. |
-| Out of memory when starting | Load fewer models: `AEROCLASSIFY_MODELS=resnet50,efficientnet_b0`. |
-| Notebook paths fail | Run the notebooks from `notebooks/` with the dataset at `../UCMerced_LandUse` (relative to the project folder). |
+| :--- | :--- |
+| Status shows **“No models loaded”** / `/api/health` returns `503` | Place the three `*_best.pt` files in `checkpoints/` (or set `AEROCLASSIFY_CHECKPOINT_DIR`) and restart. |
+| `http://127.0.0.1:5000` says web interface not built | Run `cd frontend && npm install && npm run build`, or use Vite dev mode on `:5173`. |
+| Dev server says **“Cannot reach the AeroClassify server”** | Start `python -m backend.app` on `:5000` (or set `AEROCLASSIFY_BACKEND`). |
+| `localhost:5000` fails while `127.0.0.1:5000` works | `localhost` resolved to IPv6; use `127.0.0.1` or set `AEROCLASSIFY_HOST=::`. |
+| TIFF preview blank in browser | Browsers don't natively render TIFF; classification still runs and the Grad-CAM overlay is displayed. |
+| Out of memory on startup | Load CNNs only: `AEROCLASSIFY_MODELS=resnet50,efficientnet_b0`. |
+
+</details>
 
 ---
 
-**Credits** — Dataset: UC Merced Land Use (Yang & Newsam, 2010). Grad-CAM: Selvaraju et al., ICCV 2017.
-Course project, Deep Learning — Semester VII.
+<div align="center">
+
+**Dataset:** UC Merced Land Use (Yang & Newsam, 2010) · **Explainability:** Grad-CAM (Selvaraju et al., ICCV 2017)
+<br />
+<sub>Deep Learning — Semester VII</sub>
+
+</div>
